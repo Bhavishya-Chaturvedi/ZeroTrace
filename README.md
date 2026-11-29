@@ -1,19 +1,20 @@
 # ZeroTrace
 
-> An intelligent, AI-powered carbon footprint tracker that helps individuals monitor and reduce their environmental impact — no spreadsheets, no paid APIs, no cloud dependency.
+> A local-first carbon footprint tracker for electricity, device usage, and transport. Runs entirely on your machine — no API keys, no accounts, no data sent anywhere.
 
 ![Python](https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-3.x-black?logo=flask)
-![Ollama](https://img.shields.io/badge/Ollama-qwen2.5:14b-purple)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
 ---
 
 ## Overview
 
-ZeroTrace is a web-based application that tracks carbon emissions across three everyday activities — **device usage**, **electricity consumption**, and **transportation** — and uses a locally-hosted large language model (Ollama + qwen2.5:14b) to generate personalised, actionable reduction insights.
+ZeroTrace estimates CO₂ emissions across three everyday activities — **electricity consumption**, **device usage**, and **transport** — and charts them over time.
 
-Unlike cloud-dependent tools, ZeroTrace runs entirely on your machine. No API keys. No subscription. No data leaves your device.
+Everything runs on your own machine. Your usage history is stored in local files and is never transmitted.
+
+**Status: working side project, actively being hardened.** The [Roadmap](#roadmap) lists what is deliberately not built yet, and [Known Limitations](#known-limitations) is honest about where the current numbers are weak. Read both before trusting an estimate.
 
 ---
 
@@ -21,35 +22,26 @@ Unlike cloud-dependent tools, ZeroTrace runs entirely on your machine. No API ke
 
 | Feature | Description |
 |---|---|
-| **Device Carbon Analyser** | Calculate CO₂ emissions from any device given wattage and daily usage hours |
-| **Electricity Bill Scanner** | Upload a bill image; AI extracts units consumed via OCR + LLM parsing |
-| **Transport Calculator** | Estimate emissions by mode (car, metro, bus, train, flight) and distance |
-| **AI Recommendations** | qwen2.5:14b generates specific, device-aware tips after each calculation |
-| **Eco Alternatives** | Transport module suggests a lower-carbon alternative for every trip |
-| **Dashboard & History** | Visualise trends across all three modules over time |
-| **Cross-module Insights** | `/api/ai/insights` endpoint delivers an overall carbon audit from all history |
-| **Fully offline AI** | All inference runs locally via Ollama — GPU-accelerated on supported hardware |
+| **Electricity Bill Scanner** | Upload a bill image; OCR reads the units consumed, with manual entry as a fallback |
+| **Manual Bill Entry** | Enter units directly — estimates kWh, an indicative ₹ bill, and CO₂ |
+| **Device Carbon Analyser** | CO₂ from any device given wattage and daily usage hours, with rule-based reduction tips |
+| **Transport Calculator** | Emissions by mode (petrol/diesel/electric car, bus, train, plane) and distance |
+| **Dashboard & History** | Chart.js trends across all three modules, with CSV export |
+| **Statistical Analysis** | Forecasting, anomaly detection, and trend analysis over your history (`scikit-learn`) |
 
 ---
 
 ## Tech Stack
 
-**Backend**
-- Python 3.10+, Flask 3.x
-- EasyOCR (bill text extraction)
-- OpenCV, NumPy (image preprocessing)
-- Ollama Python client (`ollama`)
+**Backend** — Python 3.10+, Flask, EasyOCR (bill text extraction), OpenCV + NumPy (image preprocessing)
 
-**AI / ML**
-- [Ollama](https://ollama.com) — local LLM runtime
-- `qwen2.5:14b` — primary model for recommendations, OCR parsing, eco alternatives
+**Analysis** — scikit-learn (RandomForest / LinearRegression forecasting, IsolationForest anomaly detection)
 
-**Frontend**
-- HTML5, CSS3, vanilla JavaScript
-- Chart.js (dashboard visualisations)
+**Frontend** — HTML5, CSS3, vanilla JavaScript, Chart.js
 
-**Storage**
-- JSON flat-file history (per module, append-only)
+**Storage** — append-only JSON-lines files under `static/`, one per module
+
+> **No LLM is used anywhere in this application.** Earlier versions of this README described a local Ollama integration; that code never shipped in working form and the claim has been removed. Grounded, cited estimates are the top item on the [Roadmap](#roadmap).
 
 ---
 
@@ -57,16 +49,20 @@ Unlike cloud-dependent tools, ZeroTrace runs entirely on your machine. No API ke
 
 ```
 ZeroTrace/
-├── app.py                  # Flask routes, AI integration, history I/O
-├── device.py               # Device emission calculations + rule-based tips
-├── transport.py            # Transport emission factors + calculator
-├── ocr.py                  # OCR extraction, receipt parsing (legacy)
+├── app.py                      # Flask routes, electricity OCR, history I/O
+├── device.py                   # Device emission calculations + rule-based tips
+├── transport.py                # Transport emission factors + calculator
+├── ocr.py                      # Grocery receipt OCR + parsing (experimental)
+├── ml_model.py                 # Forecasting, anomaly detection, trend analysis
 ├── static/
-│   ├── index.html
-│   ├── dashboard.html
+│   ├── index.html              # Landing page
+│   ├── dashboard.html          # Charts, history tables, CSV export
+│   ├── bill.html               # Electricity bill upload + manual entry
 │   ├── device_carbon_analyzer.html
 │   ├── transport_emissions.html
-│   ├── bill.html
+│   ├── receipt_ocr_page.html   # Experimental, see Known Limitations
+│   ├── features.html
+│   ├── how-it-works.html
 │   ├── device_emissions_history.json
 │   ├── transport_emissions.json
 │   └── electricity_history.json
@@ -81,95 +77,94 @@ ZeroTrace/
 ### Prerequisites
 
 - Python 3.10 or higher
-- [Ollama](https://ollama.com/download) installed and running
-- NVIDIA GPU recommended (RTX series with 8GB+ VRAM for full GPU inference)
+- ~2 GB disk space (EasyOCR downloads model weights on first run)
 
-### 1. Clone the repository
+### 1. Clone and install
 
 ```bash
 git clone https://github.com/Bhavishya-Chaturvedi/ZeroTrace.git
 cd ZeroTrace
-```
-
-### 2. Install Python dependencies
-
-```bash
 pip install -r requirements.txt
 ```
 
-### 3. Set up Ollama and pull the model
-
-```bash
-# Install Ollama from https://ollama.com/download, then:
-ollama pull qwen2.5:14b
-```
-
-### 4. Enable GPU acceleration (recommended)
-
-Set the following environment variable before starting Ollama so the full model loads into VRAM:
-
-```bash
-# Windows
-set OLLAMA_GPU_LAYERS=40
-
-# Linux / macOS
-export OLLAMA_GPU_LAYERS=40
-```
-
-Then start the Ollama server:
-
-```bash
-ollama serve
-```
-
-> `40` layers loads the entire `qwen2.5:14b` model into ~9GB VRAM. Lower to `35` if you encounter out-of-memory errors.
-
-### 5. Run the application
+### 2. Run
 
 ```bash
 python app.py
 ```
 
-Open your browser at `http://localhost:10000`.
+Open `http://localhost:10000`.
+
+> On the first bill upload, EasyOCR downloads its detection and recognition models. This takes a minute and needs internet **once**; afterwards the app runs fully offline.
 
 ---
 
 ## API Reference
 
+**Pages**
+
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/device/calculate` | Analyse device emissions; returns `ai_recommendations[]` |
-| `POST` | `/transport/calculate` | Calculate trip emissions; returns `ai_alternative{}` |
-| `POST` | `/electricity/upload` | Upload bill image; AI extracts units, falls back to crop |
-| `POST` | `/electricity/save_manual` | Save manually entered electricity units |
-| `GET` | `/device/history` | Retrieve device emission history |
-| `GET` | `/transport/history` | Retrieve transport emission history |
-| `GET` | `/electricity/history` | Retrieve electricity bill history |
-| `POST` | `/api/ai/insights` | Cross-module AI carbon audit summary |
-| `GET` | `/api/ai/status` | Check Ollama availability and active model |
+| `GET` | `/` | Landing page |
+| `GET` | `/dashboard` | Charts and history |
+| `GET` | `/electricity` | Bill upload page |
+| `GET` | `/device` | Device analyser page |
+| `GET` | `/transport` | Transport calculator page |
+| `GET` | `/ocr` | Receipt scanner page (experimental) |
 
----
+**Data**
 
-## AI Integration
-
-ZeroTrace uses `qwen2.5:14b` (via Ollama) for three tasks:
-
-**1. Electricity bill parsing** — OCR text from any bill layout is sent to the LLM, which extracts the units consumed field contextually. Falls back to a pixel-crop method if AI is unavailable.
-
-**2. Device recommendations** — After rule-based calculation, the top emitting devices are sent to the model, which returns three specific, device-named reduction tips.
-
-**3. Transport eco alternatives** — For every trip, the model suggests the single best lower-carbon alternative given the distance and India-specific transit options.
-
-All AI calls are non-blocking (thread pool) and degrade gracefully — the app works fully without Ollama, returning rule-based results instead.
-
----
-
-## Environment Variables
-
-| Variable | Default | Description |
+| Method | Endpoint | Description |
 |---|---|---|
-| `OLLAMA_GPU_LAYERS` | `0` | Number of model layers to offload to GPU. Set to `40` for full VRAM loading on RTX GPUs |
-| `FLASK_ENV` | `production` | Set to `development` for debug mode |
+| `POST` | `/electricity/upload` | Upload a bill image; OCR extracts units. Returns `units_not_detected` to trigger manual entry |
+| `POST` | `/electricity/save_manual` | Save manually entered units |
+| `GET` | `/electricity/history` | Electricity history, newest first |
+| `POST` | `/device/calculate` | Analyse device emissions; returns breakdown, projections, and rule-based `tips[]` |
+| `GET` | `/device/history` | Device history, oldest first |
+| `POST` | `/transport/calculate` | Trip emissions by mode and distance |
+| `GET` | `/transport/history` | Transport history |
+| `POST` | `/upload` | Grocery receipt → itemised food emissions (experimental) |
+
+**Analysis**
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/ml/insights` | Combined forecast + anomalies + trends across all sources |
+| `POST` | `/api/ml/predict` | Forecast future emissions (`{"days": 7}`); needs ≥5 records |
+| `GET` | `/api/ml/anomalies` | Flag unusual emission days; needs ≥10 records |
+| `GET` | `/api/ml/timeseries` | Moving averages, trend direction, volatility, weekly pattern |
+
+---
+
+## Known Limitations
+
+Documented deliberately — these are real and are what the roadmap addresses.
+
+**1. Emission factors are hardcoded and uncited.** No coefficient in this codebase traces to a published source, and some disagree with each other. Grid intensity is `0.82 kg/kWh` on the electricity path ([app.py](app.py)) but defaults to `475 g/kWh` on the device path ([device.py](device.py)) — so the same 100 kWh yields a different answer depending on which page you use. Transport factors ([transport.py](transport.py)) resemble DEFRA values but carry no attribution or year. **Treat all output as indicative, not authoritative.** This is the top roadmap item.
+
+**2. Bill OCR is tuned to one layout.** `process_electricity_bill()` crops a **fixed pixel rectangle** and reads the first number it finds. It works on the bill format it was built against and degrades badly on any other layout, resolution, or camera angle. There is no plausibility check, so a misread can be stored silently — the committed history contains a 300,000 kWh artefact from exactly this. Manual entry is the reliable path.
+
+**3. The ₹ bill estimate uses hardcoded Delhi tariff slabs** with no effective date. Tariff orders change; this figure will drift.
+
+**4. The grocery receipt module is experimental.** Its parser matches item names by substring against a small food table, so `chicken` and `chicken breast` collide, and unit handling treats `kg` as grams. Reachable at `/ocr`, but not trustworthy and not linked from the main navigation.
+
+**5. No tests.** There is currently no test suite. Numeric code without property tests is where silent wrongness lives.
+
+**6. Storage is append-only JSON-lines with no schema or locking.** Fine for one user on one machine; it will interleave under concurrent writes.
+
+**7. The frontend loads Chart.js, Font Awesome, and Google Fonts from CDNs**, so pages do not render correctly offline and each load contacts three third parties. No usage data is sent, but this undercuts the local-first claim and is on the roadmap.
+
+---
+
+## Roadmap
+
+Not yet built. Listed so the direction is clear and the gap between plan and reality stays visible.
+
+- **Cited emission factor registry** — every coefficient resolved from a versioned table carrying source, publisher, page, and validity period, starting with the CEA CO₂ Baseline Database for India. Numbers in the UI show where they came from. Resolves limitations 1 and 3.
+- **Retrieval layer over methodology documents** — local embeddings and a local vector store, used to *explain* factors, never to produce them. Arithmetic stays deterministic.
+- **Layered test suite** — property-based tests for emission math and unit conversions, integration tests against synthetic bill fixtures, and a retrieval eval with a recall target.
+- **Frontend hardening** — vendored assets so the app truly works offline, real loading/empty/error states, and WCAG 2.1 AA accessibility.
+- **Operational baseline** — config module, health endpoint, upload limits, SQLite storage, and container setup.
 
 ---
 
@@ -186,12 +181,11 @@ Contributions are welcome. Please open an issue first to discuss what you would 
 
 ## License
 
-This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+MIT. See [LICENSE](LICENSE).
 
 ---
 
 ## Acknowledgements
 
-- [Ollama](https://ollama.com) for making local LLM inference accessible
 - [EasyOCR](https://github.com/JaidedAI/EasyOCR) for the OCR pipeline
-- [Qwen team](https://github.com/QwenLM/Qwen2.5) for the open-weight model
+- [Chart.js](https://www.chartjs.org/) for the dashboard visualisations

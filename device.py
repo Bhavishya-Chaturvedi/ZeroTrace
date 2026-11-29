@@ -1,13 +1,3 @@
-regional_intensities = {
-    'global': 475,
-    'india': 708,
-    'usa': 400,
-    'eu': 250,
-    'china': 550,
-    'uk': 200,
-    'australia': 600
-}
-
 def calculate_emissions(power_watts, hours, carbon_intensity):
     """Calculate energy consumption and carbon emissions for a device"""
     if hours <= 0:
@@ -116,18 +106,3 @@ def analyze_device(request_data):
         
     except Exception as e:
         return {"error": f"Analysis failed: {str(e)}"}
-
-def get_device_presets():
-    """Return common device power consumption presets"""
-    return {
-        'laptop': {'wattage': 65, 'name': 'Laptop'},
-        'desktop': {'wattage': 200, 'name': 'Desktop Computer'},
-        'monitor': {'wattage': 30, 'name': 'Monitor (24")'},
-        'smartphone': {'wattage': 5, 'name': 'Smartphone'},
-        'tablet': {'wattage': 12, 'name': 'Tablet'},
-        'gaming_console': {'wattage': 150, 'name': 'Gaming Console'},
-        'tv': {'wattage': 100, 'name': 'LED TV (42")'},
-        'router': {'wattage': 10, 'name': 'Wi-Fi Router'},
-        'printer': {'wattage': 50, 'name': 'Inkjet Printer'},
-        'external_hdd': {'wattage': 8, 'name': 'External Hard Drive'}
-    }

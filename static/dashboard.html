@@ -831,25 +831,15 @@
                     <span>— Native American Proverb</span>
                 </div>
 
-                <div class="tip-mini" id="sideTipBox">
-                    <div class="tip-mini-icon">🌱</div>
-                    <div class="tip-mini-text">
-                        <h3>Switch to Renewable Energy</h3>
-                        <p>Consider installing solar panels or switching to a green energy provider to cut electricity emissions.</p>
+                <!-- Tips container - populated by generateTips() -->
+                <div id="tips-container">
+                    <div class="tip-mini">
+                        <div class="tip-mini-icon">🌱</div>
+                        <div class="tip-mini-text">
+                            <h3>Switch to Renewable Energy</h3>
+                            <p>Consider installing solar panels or switching to a green energy provider to cut electricity emissions.</p>
+                        </div>
                     </div>
-                </div>
-                <div class="tip-mini" id="sideTipBox">
-                    <div class="tip-mini-icon">🌱</div>
-                    <div class="tip-mini-text">
-                        <h3>Use Public Transport/h3>
-                        <p>Opt for buses, trains, or biking for daily commutes to lower your transportation emissions.</p>
-                    </div>
-                </div>
-                <div class="tip-mini" id="sideTipBox">
-                    <div class="tip-mini-icon">🌱</div>
-                    <div class="tip-mini-text">
-                        <h3>Energy-Efficient Devices</h3>
-                        <p>Replace old appliances with energy-star rated ones and unplug devices when not in use.</p>
                 </div>
             </div>
         </div>
@@ -937,6 +927,23 @@
                     <h3>Energy-Efficient Devices</h3>
                     <p>Replace old appliances with energy-star rated ones and unplug devices when not in use.</p>
                 </div>
+            </div>
+        </div>
+
+        <!-- ML Insights Section -->
+        <div class="recommendations-full" id="ml-insights-section" style="margin-top: 2rem;">
+            <h2>🤖 AI-Powered Insights</h2>
+            <div id="ml-predictions" class="ml-section">
+                <h3 style="color: var(--dark-green); margin-bottom: 1rem;">📈 Carbon Predictions (Next 7 Days)</h3>
+                <div id="prediction-results" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;"></div>
+            </div>
+            <div id="ml-anomalies" class="ml-section" style="margin-top: 1.5rem;">
+                <h3 style="color: var(--dark-green); margin-bottom: 1rem;">⚠️ Anomaly Detection</h3>
+                <div id="anomaly-results"></div>
+            </div>
+            <div id="ml-timeseries" class="ml-section" style="margin-top: 1.5rem;">
+                <h3 style="color: var(--dark-green); margin-bottom: 1rem;">📊 Time Series Analysis</h3>
+                <div id="timeseries-results"></div>
             </div>
         </div>
     </div>
@@ -1324,7 +1331,12 @@
         });
     }
 
+    // Rule-based tips derived from the user's own emission mix.
+    // No model inference is involved -- see the Roadmap in README.md.
     function generateTips() {
+        const container = document.getElementById('tips-container');
+        if (!container) return;
+
         const total = allData.reduce((s, d) => s + d.total, 0) || 1;
         const dev = allData.reduce((s, d) => s + d.device, 0);
         const trn = allData.reduce((s, d) => s + d.transport, 0);
@@ -1336,11 +1348,15 @@
         if (ele / total > 0.3) tips.push({ icon: '💡', title: 'Save Electricity', text: 'Switch to LEDs and turn off lights when not in use.' });
         if (tips.length === 0) tips.push({ icon: '🌿', title: 'Great Job!', text: 'You\'re tracking well. Keep reducing your footprint!' });
 
-        const box = document.getElementById('sideTipBox');
-        const pick = tips[0];
-        box.innerHTML = `
-            <div class="tip-mini-icon">${pick.icon}</div>
-            <div class="tip-mini-text"><h3>${pick.title}</h3><p>${pick.text}</p></div>`;
+        container.innerHTML = tips.map(tip => `
+            <div class="tip-mini">
+                <div class="tip-mini-icon">${tip.icon}</div>
+                <div class="tip-mini-text">
+                    <h3>${tip.title}</h3>
+                    <p>${tip.text}</p>
+                </div>
+            </div>
+        `).join('');
     }
 
     document.getElementById('download-report').onclick = () => {
@@ -1366,7 +1382,105 @@
     };
 
     initHeroPie();
-    window.addEventListener('load', loadAllData);
+    window.addEventListener('load', () => {
+        loadAllData();
+        loadMLInsights();
+    });
+
+    // === ML INSIGHTS FUNCTIONS ===
+    async function loadMLInsights() {
+        try {
+            // Load predictions
+            const predResp = await fetch('/api/ml/predict', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ days: 7 }) });
+            const predData = await predResp.json();
+            displayPredictions(predData);
+            
+            // Load anomalies
+            const anomResp = await fetch('/api/ml/anomalies');
+            const anomData = await anomResp.json();
+            displayAnomalies(anomData);
+            
+            // Load time series
+            const tsResp = await fetch('/api/ml/timeseries');
+            const tsData = await tsResp.json();
+            displayTimeSeries(tsData);
+        } catch (err) {
+            console.error('ML insights error:', err);
+            document.getElementById('prediction-results').innerHTML = '<p>ML insights unavailable</p>';
+            document.getElementById('anomaly-results').innerHTML = '<p>ML insights unavailable</p>';
+            document.getElementById('timeseries-results').innerHTML = '<p>ML insights unavailable</p>';
+        }
+    }
+    
+    function displayPredictions(data) {
+        const container = document.getElementById('prediction-results');
+        if (data.error) {
+            container.innerHTML = `<p style="color: #666;">${data.error}</p>`;
+            return;
+        }
+        if (!data || data.length === 0) {
+            container.innerHTML = '<p style="color: #666;">No prediction data available</p>';
+            return;
+        }
+        container.innerHTML = data.map(d => `
+            <div style="background: linear-gradient(135deg, var(--very-light-green), #fff); padding: 1rem; border-radius: 12px; box-shadow: var(--shadow-soft);">
+                <div style="font-size: 0.85rem; color: #666;">${d.date?.slice(0, 10) || 'N/A'}</div>
+                <div style="font-size: 1.5rem; font-weight: 700; color: var(--dark-green);">${d.ensemble || d.rf_prediction || 0} kg</div>
+                <div style="font-size: 0.75rem; color: #888;">RF: ${d.rf_prediction || 0} | LR: ${d.lr_prediction || 0}</div>
+            </div>
+        `).join('');
+    }
+    
+    function displayAnomalies(data) {
+        const container = document.getElementById('anomaly-results');
+        if (data.message && data.anomalies?.length === 0) {
+            container.innerHTML = `<p style="color: var(--medium-green);">✅ ${data.message}</p>`;
+            return;
+        }
+        if (!data.anomalies || data.anomalies.length === 0) {
+            container.innerHTML = '<p style="color: #666;">No anomalies detected</p>';
+            return;
+        }
+        container.innerHTML = `
+            <p style="margin-bottom: 1rem;">${data.analysis || ''}</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+                ${data.anomalies.map(a => `
+                    <span style="background: ${a.severity === 'high' ? '#ffebee' : '#fff3e0'}; padding: 0.5rem 1rem; border-radius: 20px; font-size: 0.85rem; color: ${a.severity === 'high' ? '#c62828' : '#e65100'};">
+                        ⚠️ ${a.date?.slice(0, 10) || 'Day ' + a.index}: ${a.emissions_kg?.toFixed(2)} kg
+                    </span>
+                `).join('')}
+            </div>
+        `;
+    }
+    
+    function displayTimeSeries(data) {
+        const container = document.getElementById('timeseries-results');
+        if (data.error) {
+            container.innerHTML = `<p style="color: #666;">${data.error}</p>`;
+            return;
+        }
+        container.innerHTML = `
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+                <div style="background: var(--very-light-green); padding: 1rem; border-radius: 12px; text-align: center;">
+                    <div style="font-size: 0.8rem; color: #666;">Current</div>
+                    <div style="font-size: 1.3rem; font-weight: 700; color: var(--dark-green);">${data.current_emission || 0} kg</div>
+                </div>
+                <div style="background: var(--very-light-green); padding: 1rem; border-radius: 12px; text-align: center;">
+                    <div style="font-size: 0.8rem; color: #666;">Average</div>
+                    <div style="font-size: 1.3rem; font-weight: 700; color: var(--dark-green);">${data.average_emission || 0} kg</div>
+                </div>
+                <div style="background: var(--very-light-green); padding: 1rem; border-radius: 12px; text-align: center;">
+                    <div style="font-size: 0.8rem; color: #666;">Trend</div>
+                    <div style="font-size: 1.3rem; font-weight: 700; color: ${data.trend?.direction === 'decreasing' ? '#2e7d32' : data.trend?.direction === 'increasing' ? '#c62828' : '#666'};">${data.trend?.direction || 'N/A'}</div>
+                </div>
+                <div style="background: var(--very-light-green); padding: 1rem; border-radius: 12px; text-align: center;">
+                    <div style="font-size: 0.8rem; color: #666;">Volatility</div>
+                    <div style="font-size: 1.3rem; font-weight: 700; color: var(--dark-green);">${data.volatility?.level || 'N/A'}</div>
+                </div>
+            </div>
+            <p style="font-size: 0.9rem; color: var(--text-dark);">${data.trend?.interpretation || ''}</p>
+        `;
+    }
 </script>
 </body>
 </html>

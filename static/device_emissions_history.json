@@ -134,3 +134,15 @@
 {"timestamp": "2026-04-30T07:53:40.571161Z", "device": "All Devices", "emissions_kg": 0.066, "energy_kwh": 0.084, "daily_cost": 0.84}
 {"timestamp": "2026-04-30T07:54:47.800023Z", "device": "Air Conditioner", "emissions_kg": 6.65, "energy_kwh": 14.0, "wattage": 2000.0, "hours": 7.0}
 {"timestamp": "2026-04-30T07:54:47.800723Z", "device": "All Devices", "emissions_kg": 6.65, "energy_kwh": 14.0, "daily_cost": 140.0}
+{"timestamp": "2026-04-30T19:26:41.792839Z", "device": "Washing Machine", "emissions_kg": 0.395, "energy_kwh": 0.5, "wattage": 500.0, "hours": 1.0}
+{"timestamp": "2026-04-30T19:26:41.793347Z", "device": "All Devices", "emissions_kg": 0.395, "energy_kwh": 0.5, "daily_cost": 5.0}
+{"timestamp": "2026-04-30T19:26:45.028356Z", "device": "Washing Machine", "emissions_kg": 0.395, "energy_kwh": 0.5, "wattage": 500.0, "hours": 1.0}
+{"timestamp": "2026-04-30T19:26:45.028734Z", "device": "All Devices", "emissions_kg": 0.395, "energy_kwh": 0.5, "daily_cost": 5.0}
+{"timestamp": "2026-04-30T19:26:45.558072Z", "device": "Washing Machine", "emissions_kg": 0.395, "energy_kwh": 0.5, "wattage": 500.0, "hours": 1.0}
+{"timestamp": "2026-04-30T19:26:45.558492Z", "device": "All Devices", "emissions_kg": 0.395, "energy_kwh": 0.5, "daily_cost": 5.0}
+{"timestamp": "2026-04-30T19:26:46.681632Z", "device": "Washing Machine", "emissions_kg": 0.395, "energy_kwh": 0.5, "wattage": 500.0, "hours": 1.0}
+{"timestamp": "2026-04-30T19:26:46.681976Z", "device": "All Devices", "emissions_kg": 0.395, "energy_kwh": 0.5, "daily_cost": 5.0}
+{"timestamp": "2026-04-30T19:26:46.911500Z", "device": "Washing Machine", "emissions_kg": 0.395, "energy_kwh": 0.5, "wattage": 500.0, "hours": 1.0}
+{"timestamp": "2026-04-30T19:26:46.912105Z", "device": "All Devices", "emissions_kg": 0.395, "energy_kwh": 0.5, "daily_cost": 5.0}
+{"timestamp": "2026-05-01T05:57:48.621817Z", "device": "Desktop (Gaming)", "emissions_kg": 3.16, "energy_kwh": 4.0, "wattage": 400.0, "hours": 10.0}
+{"timestamp": "2026-05-01T05:57:48.622844Z", "device": "All Devices", "emissions_kg": 3.16, "energy_kwh": 4.0, "daily_cost": 40.0}

@@ -85,16 +85,22 @@ def parse_receipt(text):
         logger.error(f"Receipt parsing error: {str(e)}")
         return []
 
-def estimate_carbon_emissions(items):
+def estimate_carbon_emissions(items, factors=None):
+    """Estimate emissions for parsed items.
+
+    `factors` lets a caller supply a per-request factor table; the module-level
+    CARBON_EMISSIONS is never mutated, so one request cannot affect another.
+    """
     try:
         logger.debug(f"Estimating emissions for items: {items}")
+        factors = CARBON_EMISSIONS if factors is None else factors
         results = []
         for entry in items:
             item = entry["item"]
             quantity = entry["quantity"]
-            for key in CARBON_EMISSIONS:
+            for key in factors:
                 if key in item:
-                    emissions = CARBON_EMISSIONS[key] * quantity
+                    emissions = factors[key] * quantity
                     results.append({"item": item, "quantity": quantity, "emissions": emissions})
                     break
         logger.debug(f"Emissions results: {results}")

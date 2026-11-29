@@ -28,3 +28,6 @@
 [{"transport_mode": "car_petrol", "distance_km": 99999.0, "carbon_emissions_kg": 19199.81, "timestamp": "2026-04-29T08:01:01.872374Z"}]
 [{"transport_mode": "car_petrol", "distance_km": 121.0, "carbon_emissions_kg": 23.23, "timestamp": "2026-04-30T07:50:13.983482Z"}]
 [{"transport_mode": "car_diesel", "distance_km": 50.0, "carbon_emissions_kg": 8.55, "timestamp": "2026-04-30T07:55:11.219306Z"}]
+[{"transport_mode": "car_petrol", "distance_km": 99.0, "carbon_emissions_kg": 19.01, "timestamp": "2026-04-30T19:27:30.537094Z"}]
+[{"transport_mode": "car_diesel", "distance_km": 222.0, "carbon_emissions_kg": 37.96, "timestamp": "2026-05-01T05:10:47.629590Z"}]
+[{"transport_mode": "car_petrol", "distance_km": 300.0, "carbon_emissions_kg": 57.6, "timestamp": "2026-05-01T05:58:34.372089Z"}]

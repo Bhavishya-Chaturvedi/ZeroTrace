@@ -1,12 +1,13 @@
 flask
 flask-cors
-easyocr
-pillow
-matplotlib
-torch
-torchvision
-pytesseract
-opencv-python-headless
-numpy
-requests
 gunicorn
+
+# OCR / image processing (torch + torchvision are pulled in by easyocr)
+easyocr
+opencv-python-headless
+pillow
+
+# Statistical analysis endpoints (/api/ml/*)
+scikit-learn
+numpy
+joblib

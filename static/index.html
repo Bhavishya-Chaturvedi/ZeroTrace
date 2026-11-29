@@ -1,693 +1,563 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ZeroTrace | Carbon Footprint Analyzer</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZeroTrace — Local-first carbon accounting</title>
+<meta name="description" content="Turn an electricity bill, a device's wattage, or a trip into a CO2 estimate — computed entirely on your own machine. No account, no API keys, nothing uploaded.">
+<style>
+/* ── Tokens ─────────────────────────────────────────────────────────── */
+:root{
+  color-scheme: light;
+  --brand:#0F766E; --brand-ink:#0B5F58; --brand-wash:#E6F4F2;
+  --page:#F7F9F8; --card:#FFFFFF; --chart:#FAFBFA;
+  --ink:#0B1211; --ink-2:#4A5654; --muted:#6B7A77;
+  --rule:#E3E9E7; --rule-strong:#CBD6D3;
+  --s1:#2A78D6; --s2:#EB6834; --s3:#1BAF7A;
+  --shadow:0 1px 2px rgba(11,18,17,.05), 0 8px 24px -12px rgba(11,18,17,.14);
+  --r:12px; --r-sm:8px;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --maxw:1120px;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme: dark;
+    --brand:#2DD4BF; --brand-ink:#5EEAD4; --brand-wash:#0E2724;
+    --page:#0B0F0E; --card:#141A18; --chart:#111715;
+    --ink:#F2F5F4; --ink-2:#A8B5B2; --muted:#6B7A77;
+    --rule:#212A28; --rule-strong:#2E3A37;
+    --s1:#3987E5; --s2:#D95926; --s3:#199E70;
+    --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --brand:#2DD4BF; --brand-ink:#5EEAD4; --brand-wash:#0E2724;
+  --page:#0B0F0E; --card:#141A18; --chart:#111715;
+  --ink:#F2F5F4; --ink-2:#A8B5B2; --muted:#6B7A77;
+  --rule:#212A28; --rule-strong:#2E3A37;
+  --s1:#3987E5; --s2:#D95926; --s3:#199E70;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px -12px rgba(0,0,0,.6);
+}
 
-    <style>
-        :root {
-            --dark-green: #2D6A4F;
-            --medium-green: #40916C;
-            --light-green: #95D5B2;
-            --very-light-green: #D8F3DC;
-            --cream: #FFF8E8;
-            --dark-cream: #F0E6D2;
-            --text-dark: #1B4332;
-            --text-light: #FFF8E8;
-            --accent: #74C69D;
-        }
-        
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            font-family: 'Poppins', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-        
-        body {
-            background-color: var(--cream);
-            color: var(--text-dark);
-            line-height: 1.6;
-        }
-        
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 0 20px;
-        }
-        
-        /* Header */
-        header {
-            background-color: var(--dark-green);
-            padding: 1rem 0;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-        }
-        
-        nav {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        
-        .logo {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            color: var(--text-light);
-            font-size: 1.5rem;
-            font-weight: 700;
-        }
-        
-        .leaf-icon {
-            font-size: 1.8rem;
-        }
-        
-        .nav-links {
-            display: flex;
-            gap: 2rem;
-        }
-        
-        .nav-links a {
-            color: var(--text-light);
-            text-decoration: none;
-            font-weight: 500;
-            transition: all 0.3s ease;
-            padding: 0.5rem 0;
-            position: relative;
-        }
-        
-        .nav-links a:after {
-            content: '';
-            position: absolute;
-            width: 0;
-            height: 2px;
-            bottom: 0;
-            left: 0;
-            background-color: var(--light-green);
-            transition: width 0.3s ease;
-        }
-        
-        .nav-links a:hover:after {
-            width: 100%;
-        }
-        
-        .btn-login {
-            background-color: var(--accent);
-            color: var(--dark-green);
-            border: none;
-            padding: 0.6rem 1.5rem;
-            border-radius: 30px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-        
-        .btn-login:hover {
-            background-color: var(--light-green);
-            transform: translateY(-2px);
-        }
-        
-        /* Hero Section */
-        .hero {
-            height: 80vh;
-            display: flex;
-            align-items: center;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .hero::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: url('/api/placeholder/1000/600') center/cover no-repeat;
-            opacity: 0.15;
-            z-index: -1;
-        }
-        
-        .hero-content {
-            max-width: 600px;
-        }
-        
-        .hero h1 {
-            font-size: 3rem;
-            margin-bottom: 1.5rem;
-            color: var(--dark-green);
-            line-height: 1.2;
-        }
-        
-        .hero p {
-            font-size: 1.2rem;
-            margin-bottom: 2rem;
-            color: var(--text-dark);
-        }
-        
-        .hero-buttons {
-            display: flex;
-            gap: 1rem;
-        }
-        
-        .btn-primary {
-            background-color: var(--dark-green);
-            color: var(--text-light);
-            border: none;
-            padding: 0.8rem 1.8rem;
-            border-radius: 30px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            display: inline-flex;
-            align-items: center;
-            gap: 0.5rem;
-        }
-        
-        .btn-primary:hover {
-            background-color: var(--medium-green);
-            transform: translateY(-2px);
-        }
-        
-        .btn-secondary {
-            background-color: transparent;
-            color: var(--dark-green);
-            border: 2px solid var(--medium-green);
-            padding: 0.8rem 1.8rem;
-            border-radius: 30px;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.3s ease;
-        }
-        
-        .btn-secondary:hover {
-            background-color: var(--very-light-green);
-            transform: translateY(-2px);
-        }
-        
-        /* Features Section */
-        .features {
-            padding: 5rem 0;
-            background-color: var(--very-light-green);
-        }
-        
-        .section-header {
-            text-align: center;
-            margin-bottom: 3rem;
-        }
-        
-        .section-header h2 {
-            font-size: 2.2rem;
-            color: var(--dark-green);
-            position: relative;
-            display: inline-block;
-            padding-bottom: 15px;
-        }
-        
-        .section-header h2::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 50%;
-            transform: translateX(-50%);
-            width: 80px;
-            height: 3px;
-            background-color: var(--medium-green);
-        }
-        
-        .feature-cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2rem;
-        }
-        
-        .feature-card {
-            background-color: var(--cream);
-            border-radius: 10px;
-            overflow: hidden;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-        
-        .feature-card:hover {
-            transform: translateY(-10px);
-            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
-        }
-        
-        .feature-icon {
-            height: 180px;
-            background-color: var(--light-green);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 3rem;
-            color: var(--dark-green);
-        }
-        
-        .feature-content {
-            padding: 1.5rem;
-        }
-        
-        .feature-card h3 {
-            font-size: 1.4rem;
-            margin-bottom: 0.8rem;
-            color: var(--dark-green);
-        }
-        
-        /* Upload Section */
-        .upload-section {
-            padding: 5rem 0;
-        }
-        
-        .upload-container {
-            background-color: var(--dark-cream);
-            border-radius: 15px;
-            padding: 3rem;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            text-align: center;
-            box-shadow: 0 5px 25px rgba(0, 0, 0, 0.05);
-        }
-        
-        .upload-container h2 {
-            font-size: 2rem;
-            margin-bottom: 1.5rem;
-            color: var(--dark-green);
-        }
-        
-        .upload-container p {
-            max-width: 700px;
-            margin-bottom: 2rem;
-        }
-        
-        .drag-area {
-            width: 100%;
-            max-width: 500px;
-            height: 250px;
-            border: 2px dashed var(--medium-green);
-            border-radius: 10px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            flex-direction: column;
-            margin: 1.5rem 0;
-            padding: 2rem;
-            cursor: pointer;
-            transition: all 0.3s ease;
-            background-color: var(--very-light-green);
-        }
-        
-        .drag-area:hover {
-            border-color: var(--dark-green);
-            background-color: var(--light-green);
-        }
-        
-        .drag-area i {
-            font-size: 3rem;
-            color: var(--medium-green);
-            margin-bottom: 1rem;
-        }
-        
-        .drag-area h3 {
-            font-size: 1.4rem;
-            font-weight: 600;
-            margin-bottom: 0.5rem;
-        }
-        
-        .drag-area span {
-            font-size: 1rem;
-            color: #555;
-        }
-        
-        .file-types {
-            font-size: 0.85rem;
-            color: #666;
-            margin-top: 0.5rem;
-        }
-        
-        /* Dashboard Preview */
-        .dashboard-preview {
-            padding: 5rem 0;
-            background-color: var(--very-light-green);
-        }
-        
-        .dashboard-container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        
-        .dashboard-img {
-            max-width: 900px;
-            width: 100%;
-            border-radius: 10px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-            margin-top: 2rem;
-            border: 1px solid var(--light-green);
-        }
-        
-        /* Testimonials */
-        .testimonials {
-            padding: 5rem 0;
-        }
-        
-        .testimonial-cards {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 2rem;
-        }
-        
-        .testimonial-card {
-            background-color: var(--cream);
-            border-radius: 10px;
-            padding: 2rem;
-            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
-            border-left: 4px solid var(--medium-green);
-        }
-        
-        .testimonial-text {
-            font-style: italic;
-            margin-bottom: 1.5rem;
-            position: relative;
-        }
-        
-        .testimonial-text::before {
-            content: '"';
-            font-size: 4rem;
-            position: absolute;
-            left: -15px;
-            top: -20px;
-            color: var(--light-green);
-            opacity: 0.5;
-        }
-        
-        .testimonial-author {
-            display: flex;
-            align-items: center;
-        }
-        
-        .author-img {
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            background-color: var(--light-green);
-            margin-right: 1rem;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            color: var(--dark-green);
-            font-weight: bold;
-        }
-        
-        .author-info h4 {
-            font-size: 1.1rem;
-            margin-bottom: 0.2rem;
-        }
-        
-        .author-info p {
-            font-size: 0.85rem;
-            color: #666;
-        }
-        
-        /* Footer */
-        footer {
-            background-color: var(--dark-green);
-            color: var(--text-light);
-            padding: 4rem 0 2rem;
-        }
-        
-        .footer-content {
-            display: grid;
-            grid-template-columns: 2fr 1fr 1fr 1fr;
-            gap: 2rem;
-        }
-        
-        .footer-logo {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-size: 1.3rem;
-            font-weight: 700;
-            margin-bottom: 1rem;
-        }
-        
-        .footer-about p {
-            margin-bottom: 1.5rem;
-            font-size: 0.95rem;
-            opacity: 0.9;
-        }
-        
-        .social-icons {
-            display: flex;
-            gap: 1rem;
-        }
-        
-        .social-icons a {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            background-color: rgba(255, 255, 255, 0.1);
-            color: var(--text-light);
-            transition: all 0.3s ease;
-        }
-        
-        .social-icons a:hover {
-            background-color: var(--accent);
-            color: var(--dark-green);
-            transform: translateY(-3px);
-        }
-        
-        .footer-links h3 {
-            font-size: 1.2rem;
-            margin-bottom: 1.5rem;
-            position: relative;
-            padding-bottom: 0.7rem;
-        }
-        
-        .footer-links h3::after {
-            content: '';
-            position: absolute;
-            bottom: 0;
-            left: 0;
-            width: 40px;
-            height: 2px;
-            background-color: var(--accent);
-        }
-        
-        .footer-links ul {
-            list-style: none;
-        }
-        
-        .footer-links li {
-            margin-bottom: 0.8rem;
-        }
-        
-        .footer-links a {
-            color: var(--text-light);
-            opacity: 0.8;
-            text-decoration: none;
-            transition: all 0.3s ease;
-        }
-        
-        .footer-links a:hover {
-            opacity: 1;
-            color: var(--accent);
-            padding-left: 5px;
-        }
-        
-        .copyright {
-            text-align: center;
-            margin-top: 3rem;
-            padding-top: 2rem;
-            border-top: 1px solid rgba(255, 255, 255, 0.1);
-            font-size: 0.9rem;
-            opacity: 0.7;
-        }
-        
-        /* Responsive */
-        @media (max-width: 992px) {
-            .footer-content {
-                grid-template-columns: 1fr 1fr;
-            }
-        }
-        
-        @media (max-width: 768px) {
-            .hero h1 {
-                font-size: 2.5rem;
-            }
-            
-            .nav-links {
-                display: none;
-            }
-            
-            .hero-buttons {
-                flex-direction: column;
-                align-items: flex-start;
-            }
-            
-            .upload-container {
-                padding: 2rem 1rem;
-            }
-            
-            .footer-content {
-                grid-template-columns: 1fr;
-                gap: 3rem;
-            }
-        }
-    </style>
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--page); color:var(--ink);
+  font-family:var(--sans); font-size:1.0625rem; line-height:1.65;
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3{margin:0; font-weight:600; letter-spacing:-.022em; line-height:1.12}
+p{margin:0}
+a{color:inherit}
+svg{display:block}
+
+.wrap{max-width:var(--maxw); margin:0 auto; padding:0 24px}
+.eyebrow{
+  font-size:.6875rem; font-weight:600; letter-spacing:.14em;
+  text-transform:uppercase; color:var(--muted);
+}
+.num{font-variant-numeric:tabular-nums}
+
+:where(a,button,input,summary):focus-visible{
+  outline:2px solid var(--brand); outline-offset:3px; border-radius:4px;
+}
+.skip{
+  position:absolute; left:-9999px; top:0; background:var(--brand); color:#fff;
+  padding:10px 16px; z-index:100; border-radius:0 0 var(--r-sm) 0;
+}
+.skip:focus{left:0}
+
+/* ── Nav ────────────────────────────────────────────────────────────── */
+.nav{
+  position:sticky; top:0; z-index:50;
+  background:color-mix(in srgb, var(--page) 88%, transparent);
+  backdrop-filter:saturate(1.6) blur(10px);
+  border-bottom:1px solid var(--rule);
+}
+.nav-in{display:flex; align-items:center; gap:32px; height:62px}
+.brand{display:flex; align-items:center; gap:9px; font-weight:600; letter-spacing:-.02em; text-decoration:none; font-size:1.0625rem}
+.brand .dot{color:var(--brand)}
+.nav-links{display:flex; gap:26px; margin-left:auto; align-items:center}
+.nav-links a{
+  text-decoration:none; font-size:.9375rem; color:var(--ink-2);
+  padding:6px 0; border-bottom:1.5px solid transparent; transition:color .15s, border-color .15s;
+}
+.nav-links a:hover{color:var(--ink); border-bottom-color:var(--rule-strong)}
+.theme-btn{
+  display:grid; place-items:center; width:34px; height:34px; padding:0;
+  background:transparent; border:1px solid var(--rule); border-radius:var(--r-sm);
+  color:var(--ink-2); cursor:pointer; transition:border-color .15s,color .15s;
+}
+.theme-btn:hover{border-color:var(--rule-strong); color:var(--ink)}
+.theme-btn .moon{display:none}
+:root[data-theme="dark"] .theme-btn .moon{display:block}
+:root[data-theme="dark"] .theme-btn .sun{display:none}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .theme-btn .moon{display:block}
+  :root:not([data-theme="light"]) .theme-btn .sun{display:none}
+}
+
+/* ── Hero ───────────────────────────────────────────────────────────── */
+.hero{padding:88px 0 72px; border-bottom:1px solid var(--rule)}
+.hero-grid{display:grid; grid-template-columns:1.05fr .95fr; gap:64px; align-items:center}
+.hero h1{
+  font-size:clamp(2.4rem,5.2vw,3.9rem); letter-spacing:-.035em; line-height:1.04;
+  margin:18px 0 0; max-width:15ch;
+}
+.hero .lede{margin-top:20px; font-size:1.125rem; color:var(--ink-2); max-width:46ch}
+.cta-row{display:flex; flex-wrap:wrap; gap:12px; margin-top:32px}
+.btn{
+  display:inline-flex; align-items:center; gap:8px;
+  padding:11px 20px; border-radius:var(--r-sm); text-decoration:none;
+  font-size:.9375rem; font-weight:550; border:1px solid transparent;
+  transition:background .15s, border-color .15s, transform .15s;
+}
+.btn-primary{background:var(--brand); color:#fff}
+.btn-primary:hover{background:var(--brand-ink); transform:translateY(-1px)}
+:root[data-theme="dark"] .btn-primary{color:#04211E}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]) .btn-primary{color:#04211E}
+}
+.btn-ghost{border-color:var(--rule-strong); color:var(--ink)}
+.btn-ghost:hover{border-color:var(--ink-2); transform:translateY(-1px)}
+
+/* Readout card — the product, not a promise */
+.readout{
+  background:var(--card); border:1px solid var(--rule); border-radius:var(--r);
+  box-shadow:var(--shadow); overflow:hidden;
+}
+.readout-head{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:13px 18px; border-bottom:1px solid var(--rule); background:var(--chart);
+}
+.chip{
+  display:inline-flex; align-items:center; gap:6px; font-size:.6875rem; font-weight:600;
+  letter-spacing:.08em; text-transform:uppercase; color:var(--brand);
+  background:var(--brand-wash); padding:4px 9px; border-radius:100px;
+}
+.readout-body{padding:22px 18px 18px}
+.calc{display:grid; gap:0}
+.calc-row{
+  display:flex; justify-content:space-between; align-items:baseline;
+  padding:9px 0; font-size:.9375rem; color:var(--ink-2);
+}
+.calc-row + .calc-row{border-top:1px solid var(--rule)}
+.calc-row .v{color:var(--ink); font-weight:550}
+.calc-total{
+  margin-top:14px; padding-top:16px; border-top:2px solid var(--rule-strong);
+  display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+}
+.calc-total .big{font-size:2.6rem; font-weight:600; letter-spacing:-.035em; line-height:1}
+.calc-total .unit{font-size:.9375rem; color:var(--muted); font-weight:500}
+.note{
+  margin-top:14px; padding:10px 12px; background:var(--chart);
+  border:1px solid var(--rule); border-left:2px solid var(--brand);
+  border-radius:var(--r-sm); font-size:.8125rem; color:var(--ink-2); line-height:1.5;
+}
+
+/* ── Facts strip ────────────────────────────────────────────────────── */
+.facts{border-bottom:1px solid var(--rule); background:var(--card)}
+.facts-in{display:flex; flex-wrap:wrap; gap:0}
+.fact{flex:1 1 0; min-width:170px; padding:26px 24px 26px 0}
+.fact + .fact{padding-left:24px; border-left:1px solid var(--rule)}
+.fact .n{font-size:1.6rem; font-weight:600; letter-spacing:-.03em; line-height:1.1}
+.fact .l{font-size:.8125rem; color:var(--muted); margin-top:4px}
+
+/* ── Sections ───────────────────────────────────────────────────────── */
+section{padding:88px 0}
+.sec-head{max-width:60ch; margin-bottom:44px}
+.sec-head h2{font-size:clamp(1.7rem,3vw,2.35rem); margin-top:12px}
+.sec-head p{margin-top:14px; color:var(--ink-2)}
+
+/* Modules — deliberately asymmetric, not three identical cards */
+.mods{display:grid; grid-template-columns:1.35fr 1fr; gap:20px}
+.mod{
+  background:var(--card); border:1px solid var(--rule); border-radius:var(--r);
+  padding:26px; display:flex; flex-direction:column; gap:14px;
+  transition:border-color .18s, transform .18s;
+  text-decoration:none;
+}
+.mod:hover{border-color:var(--rule-strong); transform:translateY(-2px)}
+.mod-lead{grid-row:span 2}
+.mod .tag{display:flex; align-items:center; gap:9px; font-size:.8125rem; color:var(--muted)}
+.swatch{width:9px; height:9px; border-radius:2px; flex:none; display:inline-block}
+.mod h3{font-size:1.1875rem}
+.mod p{font-size:.9375rem; color:var(--ink-2)}
+.mod .go{margin-top:auto; font-size:.875rem; color:var(--brand); font-weight:550; display:flex; align-items:center; gap:6px}
+.chart-card{margin-top:8px; background:var(--chart); border:1px solid var(--rule); border-radius:var(--r-sm); padding:14px}
+.legend{display:flex; flex-wrap:wrap; gap:16px; margin-top:10px; font-size:.75rem; color:var(--ink-2)}
+.legend span{display:flex; align-items:center; gap:6px}
+
+/* Local-first */
+.local{background:var(--card); border-top:1px solid var(--rule); border-bottom:1px solid var(--rule)}
+.local-grid{display:grid; grid-template-columns:1fr 1fr; gap:56px; align-items:start}
+.checks{display:grid; gap:2px; margin-top:8px}
+.check{display:flex; gap:13px; padding:15px 0; align-items:flex-start}
+.check + .check{border-top:1px solid var(--rule)}
+.check svg{flex:none; margin-top:3px; color:var(--brand)}
+.check b{display:block; font-weight:600; font-size:.9688rem}
+.check span{font-size:.9063rem; color:var(--ink-2)}
+
+/* Steps */
+.steps{display:grid; grid-template-columns:repeat(3,1fr); gap:0; border:1px solid var(--rule); border-radius:var(--r); overflow:hidden; background:var(--card)}
+.step{padding:30px 26px}
+.step + .step{border-left:1px solid var(--rule)}
+.step .k{font-size:.75rem; font-weight:600; color:var(--brand); letter-spacing:.1em}
+.step h3{font-size:1.0625rem; margin-top:12px}
+.step p{font-size:.9063rem; color:var(--ink-2); margin-top:8px}
+
+/* Roadmap — honesty as a feature */
+.road{
+  border:1px solid var(--rule); border-radius:var(--r); background:var(--card);
+  padding:34px; display:grid; grid-template-columns:1fr 1.15fr; gap:44px; align-items:center;
+}
+.road h2{font-size:1.5rem}
+.road p{margin-top:12px; color:var(--ink-2); font-size:.9688rem}
+.tl{display:grid; gap:0}
+.tl-i{display:flex; gap:14px; padding:13px 0; align-items:flex-start}
+.tl-i + .tl-i{border-top:1px solid var(--rule)}
+.pip{
+  flex:none; margin-top:6px; width:8px; height:8px; border-radius:50%;
+  background:var(--rule-strong);
+}
+.tl-i.done .pip{background:var(--brand)}
+.tl-i b{font-size:.9375rem; font-weight:600; display:block}
+.tl-i span.d{font-size:.875rem; color:var(--ink-2)}
+.state{font-size:.6875rem; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); font-weight:600; margin-left:auto; white-space:nowrap; padding-top:2px}
+.tl-i.done .state{color:var(--brand)}
+
+/* Footer */
+footer{border-top:1px solid var(--rule); padding:40px 0 52px}
+.foot{display:flex; flex-wrap:wrap; gap:24px; align-items:center; justify-content:space-between}
+.foot-links{display:flex; flex-wrap:wrap; gap:22px; font-size:.875rem}
+.foot-links a{color:var(--ink-2); text-decoration:none}
+.foot-links a:hover{color:var(--ink); text-decoration:underline; text-underline-offset:3px}
+.foot small{color:var(--muted); font-size:.8125rem; display:block; margin-top:6px}
+
+/* Motion */
+.reveal{opacity:0; transform:translateY(14px); transition:opacity .6s cubic-bezier(.2,.7,.3,1), transform .6s cubic-bezier(.2,.7,.3,1)}
+.reveal.in{opacity:1; transform:none}
+@media (prefers-reduced-motion:reduce){
+  .reveal{opacity:1; transform:none; transition:none}
+  .btn:hover,.mod:hover{transform:none}
+}
+
+/* Responsive */
+@media (max-width:920px){
+  .hero-grid,.local-grid,.road{grid-template-columns:1fr; gap:40px}
+  .mods{grid-template-columns:1fr}
+  .mod-lead{grid-row:auto}
+  .steps{grid-template-columns:1fr}
+  .step + .step{border-left:0; border-top:1px solid var(--rule)}
+  .nav-links a:not(.nav-keep){display:none}
+  .hero{padding:60px 0 56px}
+  section{padding:64px 0}
+  .fact{padding-right:16px}
+  .fact + .fact{padding-left:16px}
+}
+</style>
 </head>
-
 <body>
-    <header>
-        <div class="container">
-            <nav>
-                <div class="logo">
-                    <span class="leaf-icon">🍃</span>
-                    <span>ZeroTrace</span>
-                </div>
-                <div class="nav-links">
-                    <a href="/features">Features</a>
-                    <a href="/how-it-works">How It Works</a>
-                    <a href="/dashboard">Dashboard</a>
-                    <a href="#">About</a>
-                </div>
-            <button class="btn-login">Sign Out</button>
-            </nav>
-        </div>
-    </header>
+<a class="skip" href="#main">Skip to content</a>
 
-    <section class="hero">
-        <div class="container">
-            <div class="hero-content">
-                <h1>Track & Reduce Your Carbon Footprint</h1>
-                <p>Upload your receipts and product images to automatically calculate your environmental impact and get personalized recommendations for a more sustainable lifestyle.</p>
-                <div class="hero-buttons">
-                <a href="/ocr">
-                    <button class="btn-primary">Upload Receipt</button>
-                </a>                    
-                <button class="btn-secondary">Learn More</button>
-                </div>
-            </div>
-        </div>
-    </section>
+<nav class="nav">
+  <div class="wrap nav-in">
+    <a class="brand" href="/">
+      <svg width="19" height="19" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+        <path d="M10 1.6c4.2 2.1 6.6 5 6.6 8.6a6.6 6.6 0 1 1-13.2 0c0-3.6 2.4-6.5 6.6-8.6Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M10 17V7.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      ZeroTrace<span class="dot">.</span>
+    </a>
+    <div class="nav-links">
+      <a href="/electricity">Electricity</a>
+      <a href="/device">Devices</a>
+      <a href="/transport">Transport</a>
+      <a class="nav-keep" href="/dashboard">Dashboard</a>
+      <button class="theme-btn nav-keep" id="theme" type="button" aria-label="Switch colour theme">
+        <svg class="sun" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="3.1" stroke="currentColor" stroke-width="1.4"/><path d="M8 .9v1.8M8 13.3v1.8M15.1 8h-1.8M2.7 8H.9m11.2-5.1-1.3 1.3M5.4 10.6l-1.3 1.3m8 0-1.3-1.3M5.4 5.4 4.1 4.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <svg class="moon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M13.5 9.7A5.9 5.9 0 0 1 6.3 2.5 6 6 0 1 0 13.5 9.7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </div>
+</nav>
 
-    <section id="features" class="features">
-        <div class="container">
-            <div class="section-header">
-                <h2>Smart Features</h2>
-            </div>
-            <div class="feature-cards">
-                <div class="feature-card">
-                    <div class="feature-icon">🧾</div>
-                    <div class="feature-content">
-                        <h3>Receipt Scanner</h3>
-                        <p>Automatically extract and analyze data from your shopping receipts and utility bills using advanced OCR technology.</p>
-                    </div>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">📷</div>
-                    <div class="feature-content">
-                        <h3>Image Analysis</h3>
-                        <p>Identify products and estimate their carbon footprint directly from images using our deep learning image recognition system.</p>
-                    </div>
-                </div>
-                <div class="feature-card">
-                    <div class="feature-icon">💡</div>
-                    <div class="feature-content">
-                        <h3>Smart Recommendations</h3>
-                        <p>Get personalized suggestions for eco-friendly alternatives based on your purchase history and preferences.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
+<main id="main">
 
-    <section id="how-it-works" class="upload-section">
-        <div class="container">
-            <div class="upload-container">
-                <h2>Upload Your Receipts</h2>
-                <p>Simply upload your shopping receipts, utility bills, or product images, and our AI will automatically calculate your carbon footprint and provide personalized recommendations.</p>
-                <div class="drag-area">
-                    <i>📤</i>
-                    <h3>Drag & Drop Files</h3>
-                    <span>OR</span>
-                    <button class="btn-primary" style="margin-top: 15px;">Browse Files</button>
-                    <div class="file-types">Supported formats: JPG, PNG, PDF</div>
-                </div>
-            </div>
+  <!-- HERO -->
+  <div class="hero">
+    <div class="wrap hero-grid">
+      <div>
+        <p class="eyebrow">Local-first carbon accounting</p>
+        <h1>Carbon math that never leaves your laptop.</h1>
+        <p class="lede">
+          ZeroTrace turns an electricity bill, a device&rsquo;s wattage, or a trip&rsquo;s distance
+          into a CO<sub>2</sub> estimate &mdash; computed entirely on your own machine.
+          No account. No API keys. Nothing uploaded.
+        </p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="/electricity">
+            Scan a bill
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10m-4.2-4.2L13 8l-4.2 4.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </a>
+          <a class="btn btn-ghost" href="/dashboard">Open dashboard</a>
         </div>
-    </section>
+      </div>
 
-    <section id="dashboard" class="dashboard-preview">
-        <div class="container">
-            <div class="dashboard-container">
-                <div class="section-header">
-                    <h2>Visualize Your Impact</h2>
-                </div>
-                <p>Track your carbon footprint over time, identify areas for improvement, and see the positive impact of your sustainable choices.</p>
-                <img src="/static/images/image.png" alt="Dashboard Preview" class="dashboard-img">
-            </div>
+      <!-- The product, shown working -->
+      <div class="readout reveal">
+        <div class="readout-head">
+          <span class="chip">
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6.5 1 2 6.8h3.2L5.5 11 10 5.2H6.8L6.5 1Z" fill="currentColor"/></svg>
+            Electricity
+          </span>
+          <span class="num" style="font-size:.8125rem;color:var(--muted)">Billing period &middot; Oct 2025</span>
         </div>
-    </section>
+        <div class="readout-body">
+          <div class="calc">
+            <div class="calc-row"><span>Units consumed</span><span class="v num">342 kWh</span></div>
+            <div class="calc-row"><span>Grid intensity factor</span><span class="v num">0.82 kg/kWh</span></div>
+            <div class="calc-row"><span>Indicative bill (Delhi slabs)</span><span class="v num">&#8377;1,259.00</span></div>
+          </div>
+          <div class="calc-total">
+            <div>
+              <p class="eyebrow" style="margin-bottom:6px">Estimated emissions</p>
+              <span class="big num">280.44</span>
+            </div>
+            <span class="unit">kg CO<sub>2</sub>e</span>
+          </div>
+          <p class="note">
+            <strong>Every figure shows its working.</strong> Units come from the bill, the factor is
+            applied openly, and the arithmetic stays visible. Grounding that factor in a published,
+            page-cited source is the next release.
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
 
-    
-    <footer>
-        <div class="container">
-            <div class="footer-content">
-                <div class="footer-about">
-                    <div class="footer-logo">
-                        <span class="leaf-icon">🍃</span>
-                        <span>ZeroTrace</span>
-                    </div>
-                    <p>Empowering individuals to understand and reduce their carbon footprint through advanced AI and deep learning technology.</p>
-                    <div class="social-icons">
-                        <a href="#"><span>🌐</span></a>
-                        <a href="#"><span>📱</span></a>
-                        <a href="#"><span>📘</span></a>
-                        <a href="#"><span>📸</span></a>
-                    </div>
-                </div>
-                <div class="footer-links">
-                    <h3>Features</h3>
-                    <ul>
-                        <li><a href="#">Receipt Scanner</a></li>
-                        <li><a href="#">Image Analysis</a></li>
-                        <li><a href="#">Smart Recommendations</a></li>
-                        <li><a href="#">Carbon Dashboard</a></li>
-                    </ul>
-                </div>
-                <div class="footer-links">
-                    <h3>Company</h3>
-                    <ul>
-                        <li><a href="#">About Us</a></li>
-                        <li><a href="#">Our Mission</a></li>
-                        <li><a href="#">Sustainability</a></li>
-                        <li><a href="#">Partners</a></li>
-                    </ul>
-                </div>
-                <div class="footer-links">
-                    <h3>Support</h3>
-                    <ul>
-                        <li><a href="#">Help Center</a></li>
-                        <li><a href="#">Privacy Policy</a></li>
-                        <li><a href="#">Terms of Service</a></li>
-                        <li><a href="#">Contact Us</a></li>
-                    </ul>
-                </div>
+  <!-- FACTS -->
+  <div class="facts">
+    <div class="wrap facts-in">
+      <div class="fact"><div class="n num">3</div><div class="l">Emission sources tracked</div></div>
+      <div class="fact"><div class="n num">0</div><div class="l">Accounts or sign-ins</div></div>
+      <div class="fact"><div class="n num">0</div><div class="l">API keys required</div></div>
+      <div class="fact"><div class="n num">0</div><div class="l">Bytes sent off your machine</div></div>
+    </div>
+  </div>
+
+  <!-- MODULES -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">What it measures</p>
+        <h2>Three sources, one ledger.</h2>
+        <p>Each calculator is deliberately simple arithmetic over a stated emission factor &mdash; so you can check the result by hand if you want to.</p>
+      </div>
+
+      <div class="mods">
+        <a class="mod mod-lead reveal" href="/dashboard">
+          <div class="tag"><span class="swatch" style="background:var(--s1)"></span>Trends across every source</div>
+          <h3>One dashboard for the whole footprint</h3>
+          <p>Electricity, devices, and transport charted together over time, with forecasting and anomaly detection over your own history. Export the underlying rows as CSV whenever you like.</p>
+
+          <div class="chart-card">
+            <svg viewBox="0 0 640 200" width="100%" height="176" role="img" aria-label="Line chart of monthly emissions by source, March to August. Electricity ranges 98 to 190 kg, transport 44 to 72 kg, devices 33 to 45 kg.">
+              <g stroke="var(--rule)" stroke-width="1">
+                <line x1="52" y1="170" x2="628" y2="170"/><line x1="52" y1="130" x2="628" y2="130"/>
+                <line x1="52" y1="90"  x2="628" y2="90"/><line x1="52" y1="50"  x2="628" y2="50"/>
+              </g>
+              <g fill="var(--muted)" font-size="10" font-family="system-ui,sans-serif" text-anchor="end">
+                <text x="44" y="174">0</text><text x="44" y="134">50</text>
+                <text x="44" y="94">100</text><text x="44" y="54">150</text>
+              </g>
+              <g fill="var(--muted)" font-size="10" font-family="system-ui,sans-serif" text-anchor="middle">
+                <text x="70" y="190">Mar</text><text x="181" y="190">Apr</text><text x="292" y="190">May</text>
+                <text x="403" y="190">Jun</text><text x="514" y="190">Jul</text><text x="600" y="190">Aug</text>
+              </g>
+              <polyline points="70,91.6 181,32.4 292,54 403,18 514,38 600,58" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="70,121.2 181,126 292,112.4 403,131.6 514,123.6 600,134.8" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <polyline points="70,136.4 181,139.6 292,134 403,138 514,141.2 600,143.6" fill="none" stroke="var(--s3)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              <g stroke="var(--chart)" stroke-width="2">
+                <circle cx="600" cy="58" r="4" fill="var(--s1)"/>
+                <circle cx="600" cy="134.8" r="4" fill="var(--s2)"/>
+                <circle cx="600" cy="143.6" r="4" fill="var(--s3)"/>
+              </g>
+            </svg>
+            <div class="legend">
+              <span><span class="swatch" style="background:var(--s1)"></span>Electricity</span>
+              <span><span class="swatch" style="background:var(--s2)"></span>Transport</span>
+              <span><span class="swatch" style="background:var(--s3)"></span>Devices</span>
+              <span style="margin-left:auto;color:var(--muted)">kg CO<sub>2</sub>e / month</span>
             </div>
-            <div class="copyright">
-                <p>&copy; 2025 ZeroTrace. All rights reserved.</p>
-            </div>
+          </div>
+          <span class="go">Open dashboard <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10m-4.2-4.2L13 8l-4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </a>
+
+        <a class="mod reveal" href="/device">
+          <div class="tag"><span class="swatch" style="background:var(--s3)"></span>Devices</div>
+          <h3>Wattage &times; hours, itemised</h3>
+          <p>Enter what runs and for how long. Get per-device energy, emissions, running cost, and monthly and annual projections.</p>
+          <span class="go">Analyse devices <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10m-4.2-4.2L13 8l-4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </a>
+
+        <a class="mod reveal" href="/transport">
+          <div class="tag"><span class="swatch" style="background:var(--s2)"></span>Transport</div>
+          <h3>Distance &times; mode</h3>
+          <p>Petrol, diesel and electric car, bus, train, or plane. Each mode carries a stated per-kilometre factor rather than a black box.</p>
+          <span class="go">Calculate a trip <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h10m-4.2-4.2L13 8l-4.2 4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- LOCAL FIRST -->
+  <section class="local">
+    <div class="wrap local-grid">
+      <div class="reveal">
+        <p class="eyebrow">Why local-first</p>
+        <h2 style="font-size:clamp(1.7rem,3vw,2.35rem); margin-top:12px">Your energy data describes your life.</h2>
+        <p style="margin-top:16px; color:var(--ink-2)">
+          When you leave the house, when you sleep, whether anyone was home last week &mdash;
+          it is all legible in a meter reading. ZeroTrace treats that as a reason to keep
+          the data where it already is: on your machine, in files you can read, delete,
+          or back up yourself.
+        </p>
+        <p style="margin-top:14px; color:var(--ink-2)">
+          There is no server to trust, because there is no server.
+        </p>
+      </div>
+      <div class="checks reveal">
+        <div class="check">
+          <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3.5 9.4 7 12.9l7.5-7.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div><b>No account, no sign-in</b><span>Start the app and use it. There is no auth layer because there is nothing to log in to.</span></div>
         </div>
-    </footer>
+        <div class="check">
+          <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3.5 9.4 7 12.9l7.5-7.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div><b>No cloud inference, no API keys</b><span>Every calculation is arithmetic in Python on your own CPU. Nothing is billed and nothing is metered.</span></div>
+        </div>
+        <div class="check">
+          <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3.5 9.4 7 12.9l7.5-7.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div><b>History in plain files you own</b><span>Records live as readable JSON lines in the project folder &mdash; inspectable, portable, and yours to delete.</span></div>
+        </div>
+        <div class="check">
+          <svg width="17" height="17" viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3.5 9.4 7 12.9l7.5-7.8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <div><b>Bill images are never kept</b><span>An uploaded bill is written to a temporary file, read, and deleted within the same request.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section>
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <p class="eyebrow">How it works</p>
+        <h2>Three steps, no magic.</h2>
+      </div>
+      <div class="steps reveal">
+        <div class="step">
+          <div class="k">01</div>
+          <h3>Give it a number</h3>
+          <p>Photograph a bill and let OCR read the units, or type them in directly. Manual entry is a first-class path, not a fallback.</p>
+        </div>
+        <div class="step">
+          <div class="k">02</div>
+          <h3>See the arithmetic</h3>
+          <p>Units are multiplied by a stated emission factor. The factor is shown beside the result, so the number is checkable by hand.</p>
+        </div>
+        <div class="step">
+          <div class="k">03</div>
+          <h3>Watch it accumulate</h3>
+          <p>Each estimate is appended to your local history and charted. Patterns show up across months, not in a single reading.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ROADMAP -->
+  <section style="padding-top:0">
+    <div class="wrap">
+      <div class="road reveal">
+        <div>
+          <p class="eyebrow">Where the numbers come from</p>
+          <h2 style="margin-top:12px">Auditable, not just plausible.</h2>
+          <p>
+            Emission factors vary by grid, region and year. A number without a source is a
+            guess wearing confidence. ZeroTrace is being rebuilt so every coefficient resolves
+            from a versioned registry carrying its publisher, page, and validity period.
+          </p>
+        </div>
+        <div class="tl">
+          <div class="tl-i done">
+            <span class="pip"></span>
+            <div><b>Honest surface</b><span class="d">Documentation and interface describe only what the code actually does.</span></div>
+            <span class="state">Done</span>
+          </div>
+          <div class="tl-i">
+            <span class="pip"></span>
+            <div><b>Cited factor registry</b><span class="d">Every coefficient traced to a CEA publication, with page and year.</span></div>
+            <span class="state">Next</span>
+          </div>
+          <div class="tl-i">
+            <span class="pip"></span>
+            <div><b>Property-based test suite</b><span class="d">Numeric code held to invariants, not to a coverage percentage.</span></div>
+            <span class="state">Planned</span>
+          </div>
+          <div class="tl-i">
+            <span class="pip"></span>
+            <div><b>Provenance in the interface</b><span class="d">Each estimate links to the document and figure that produced it.</span></div>
+            <span class="state">Planned</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap foot">
+    <div>
+      <a class="brand" href="/">ZeroTrace<span class="dot">.</span></a>
+      <small>Local-first carbon accounting. Runs on your machine.</small>
+    </div>
+    <div class="foot-links">
+      <a href="/electricity">Electricity</a>
+      <a href="/device">Devices</a>
+      <a href="/transport">Transport</a>
+      <a href="/dashboard">Dashboard</a>
+      <a href="https://github.com/Bhavishya-Chaturvedi/ZeroTrace">Source</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var root=document.documentElement, btn=document.getElementById('theme');
+  try{ var s=localStorage.getItem('zt-theme'); if(s){ root.setAttribute('data-theme',s); } }catch(e){}
+
+  btn.addEventListener('click',function(){
+    var cur=root.getAttribute('data-theme');
+    if(!cur){ cur=window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'; }
+    var next=(cur==='dark')?'light':'dark';
+    root.setAttribute('data-theme',next);
+    try{ localStorage.setItem('zt-theme',next); }catch(e){}
+  });
+
+  var els=document.querySelectorAll('.reveal');
+  var reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!('IntersectionObserver' in window) || reduce){
+    for(var i=0;i<els.length;i++){ els[i].classList.add('in'); }
+    return;
+  }
+  var io=new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){ en.target.classList.add('in'); io.unobserve(en.target); }
+    });
+  },{rootMargin:'0px 0px -8% 0px', threshold:0.08});
+  els.forEach(function(el){ io.observe(el); });
+})();
+</script>
 </body>
 </html>
